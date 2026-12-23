@@ -46,7 +46,7 @@ export function BrandLogo({
       <span className="flex flex-col leading-none">
         <span
           className={cn(
-            "text-[15px] sm:text-[17px] font-semibold tracking-[0.22em] uppercase",
+            "text-[13px] sm:text-[17px] font-semibold tracking-[0.14em] sm:tracking-[0.22em] uppercase whitespace-nowrap",
             textColor
           )}
         >

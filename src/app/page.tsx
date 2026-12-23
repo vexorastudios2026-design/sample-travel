@@ -28,32 +28,32 @@ export default function HomePage() {
   return (
     <div className="bg-[#FAF8F4]">
       {/* CINEMATIC HERO */}
-      <section className="relative min-h-[82vh] flex items-end overflow-hidden bg-[#0F2A2E]">
+      <section className="relative min-h-[70vh] sm:min-h-[82vh] flex items-end overflow-hidden bg-[#0F2A2E]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/images/hero.jpg"
           alt="Calm alpine lake framed by golden-hour mountain peaks"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#091C1F]/90 via-[#091C1F]/35 to-[#091C1F]/25" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#091C1F]/92 via-[#091C1F]/40 to-[#091C1F]/25" />
 
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-28 pb-14 sm:pb-20">
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-20 sm:pt-28 pb-10 sm:pb-20">
           <div className="max-w-3xl animate-fade-up">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#0F2A2E]/50 backdrop-blur-sm px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-[#E5B88E]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#0F2A2E]/50 backdrop-blur-sm px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.16em] text-[#E5B88E]">
               <span>Explore More. Travel Better.</span>
             </span>
 
-            <h1 className="mt-5 font-display text-5xl sm:text-6xl lg:text-7xl font-medium tracking-[-0.015em] leading-[1.03] text-[#FAF8F4]">
+            <h1 className="mt-4 sm:mt-5 font-display text-3xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.025em] leading-[1.1] text-[#FAF8F4]">
               Your Next Adventure Starts Here.
             </h1>
 
-            <p className="mt-5 max-w-xl text-base sm:text-lg leading-relaxed text-[#EAE3D5]">
+            <p className="mt-3.5 sm:mt-5 max-w-xl text-sm sm:text-lg leading-relaxed text-[#EAE3D5]">
               Thoughtfully paced journeys across India and international coastlines, complete
               with transparent INR &amp; AED pricing estimates and seamless direct booking.
             </p>
           </div>
 
-          <div className="mt-9 sm:mt-11">
+          <div className="mt-6 sm:mt-11">
             <HeroSearchBar destinations={allDestinations} />
             <p className="mt-3 text-[11px] text-[#DCE2E3]/85">
               Demo Showcase: Switch between ₹ INR and د.إ AED anytime in the header to update

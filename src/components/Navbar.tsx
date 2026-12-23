@@ -30,8 +30,8 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#DFD7C8] bg-[#FAF8F4]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 gap-4">
-        <BrandLogo tone="dark" />
+      <div className="mx-auto flex h-16 sm:h-18 max-w-7xl items-center justify-between px-3.5 sm:px-6 lg:px-8 gap-2 sm:gap-4">
+        <BrandLogo tone="dark" className="min-w-0" />
 
         <nav className="hidden lg:flex items-center gap-8" aria-label="Main navigation">
           {NAV_LINKS.map((item) => {
@@ -73,7 +73,7 @@ export function Navbar() {
                   type="button"
                   onClick={() => handleCurrency(code)}
                   className={cn(
-                    "cursor-pointer rounded-full px-2.5 sm:px-3 py-1 text-[11px] font-semibold tracking-[0.04em] transition-all tabular-nums",
+                    "cursor-pointer rounded-full px-2 sm:px-3 py-1.5 text-[11px] font-semibold tracking-[0.02em] transition-all tabular-nums whitespace-nowrap",
                     active
                       ? "bg-[#0F2A2E] text-[#FAF8F4] shadow-xs"
                       : "text-[#4F6468] hover:text-[#0F2A2E]"

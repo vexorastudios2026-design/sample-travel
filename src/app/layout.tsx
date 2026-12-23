@@ -1,27 +1,29 @@
-import type { Metadata } from "next";
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { CurrencyProvider } from "@/components/CurrencyProvider";
 import { DemoBanner } from "@/components/DemoBanner";
 import { Footer } from "@/components/Footer";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { Navbar } from "@/components/Navbar";
+import { PageLoader } from "@/components/PageLoader";
 import { CURRENCY_COOKIE_NAME, isValidCurrency } from "@/lib/currency";
 import type { CurrencyCode } from "@/lib/types";
 
-const cormorant = Cormorant_Garamond({
+const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-cormorant",
+  variable: "--font-inter",
   display: "swap",
 });
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-jakarta",
-  display: "swap",
-});
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#0F2A2E",
+};
 
 export const metadata: Metadata = {
   title: {
@@ -42,16 +44,15 @@ export default async function RootLayout({
   const initialCurrency: CurrencyCode = isValidCurrency(cookieVal) ? cookieVal : "INR";
 
   return (
-    <html
-      lang="en"
-      className={`${cormorant.variable} ${jakarta.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-[#FAF8F4] text-[#132528]">
+    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col bg-[#FAF8F4] text-[#132528] font-sans">
+        <PageLoader />
         <CurrencyProvider initialCurrency={initialCurrency}>
           <DemoBanner />
           <Navbar />
-          <main className="flex-1">{children}</main>
+          <main className="flex-1 pb-20 md:pb-0">{children}</main>
           <Footer />
+          <MobileBottomNav />
         </CurrencyProvider>
       </body>
     </html>

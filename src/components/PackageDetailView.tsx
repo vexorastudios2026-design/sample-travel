@@ -73,7 +73,7 @@ export function PackageDetailView({ pkg }: { pkg: TravelPackage }) {
   const gallery = pkg.gallery.length ? pkg.gallery : ["/images/kashmir.jpg"];
 
   return (
-    <div className="bg-[#FAF8F4] pb-20">
+    <div className="bg-[#FAF8F4] pb-28 lg:pb-20">
       {/* Breadcrumb */}
       <div className="border-b border-[#E5DDD0] bg-[#FAF8F4]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4F6468]">
@@ -396,6 +396,28 @@ export function PackageDetailView({ pkg }: { pkg: TravelPackage }) {
               </div>
             </div>
           </aside>
+        </div>
+      </div>
+
+      {/* Sticky Mobile Book Now Bar */}
+      <div className="no-print lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[#DFD7C8] bg-white/95 backdrop-blur-md px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_30px_-18px_rgba(15,42,46,0.3)]">
+        <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
+          <div className="min-w-0">
+            <span className="block text-[10px] uppercase tracking-[0.1em] text-[#6B7F83]">
+              Total ({adults}A{childrenCount > 0 ? `, ${childrenCount}C` : ""} · {currency})
+            </span>
+            <span className="text-lg font-bold text-[#0F2A2E] tabular-nums">
+              {formatCurrency(pricing.totalDisplay, currency)}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleBookNow}
+            className="cursor-pointer inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#B86B35] px-6 py-3 text-xs font-semibold uppercase tracking-[0.1em] text-white active:scale-[0.98]"
+          >
+            <span>Book Now</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
     </div>
