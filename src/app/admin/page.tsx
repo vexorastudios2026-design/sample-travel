@@ -10,6 +10,7 @@ import {
 } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export const metadata = {
   title: "Admin Dashboard",

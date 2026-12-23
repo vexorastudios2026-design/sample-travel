@@ -41,15 +41,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { token, expiresAt } = createAdminSession(user.id);
-    const res = NextResponse.json({
-      user: {
-        id: user.id,
-        email: user.email,
-        full_name: user.full_name,
-        role: user.role,
-      },
+    const { token, expiresAt } = createAdminSession({
+      id: user.id,
+      email: user.email,
+      full_name: user.full_name,
     });
+    const res = NextResponse.json(
+      {
+        user: {
+          id: user.id,
+          email: user.email,
+          full_name: user.full_name,
+          role: user.role,
+        },
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
 
     res.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,

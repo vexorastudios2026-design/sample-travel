@@ -1,7 +1,12 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { calculateBookingPrice, getMinimumRooms } from "@/lib/currency";
-import { getDb, getPackageById } from "@/lib/db";
+import { getBookingByRef, getDb, getPackageById } from "@/lib/db";
+import {
+  DEMO_RECEIPT_COOKIE_NAME,
+  encodeReceiptSnapshot,
+} from "@/lib/demo-receipt-cookie";
+import { shouldUseSecureCookie } from "@/lib/auth";
 import {
   generateOrderId,
   getPaymentProviderForCurrency,
@@ -130,7 +135,8 @@ export async function POST(req: NextRequest) {
 
       db.exec("COMMIT");
 
-      return NextResponse.json(
+      const saved = getBookingByRef(bookingRef);
+      const res = NextResponse.json(
         {
           bookingRef,
           orderId,
@@ -140,6 +146,20 @@ export async function POST(req: NextRequest) {
         },
         { status: 201 }
       );
+      if (saved) {
+        res.cookies.set(
+          DEMO_RECEIPT_COOKIE_NAME,
+          encodeReceiptSnapshot(saved.booking, saved.payments),
+          {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: shouldUseSecureCookie(req),
+            path: "/",
+            maxAge: 60 * 60 * 24,
+          }
+        );
+      }
+      return res;
     } catch (txErr) {
       db.exec("ROLLBACK");
       throw txErr;

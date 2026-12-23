@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getBookingByRef, getDb } from "@/lib/db";
+import { shouldUseSecureCookie } from "@/lib/auth";
+import {
+  DEMO_RECEIPT_COOKIE_NAME,
+  encodeReceiptSnapshot,
+  getReceiptFromRequest,
+} from "@/lib/demo-receipt-cookie";
 import { dispatchBookingConfirmationEmail } from "@/lib/email";
 import {
   generatePaymentReceiptId,
@@ -22,7 +28,11 @@ export async function POST(req: NextRequest) {
     }
 
     const { bookingRef, orderId, demoOutcome, providerPaymentId, providerSignature } = parsed.data;
-    const record = getBookingByRef(bookingRef);
+    let record = getBookingByRef(bookingRef);
+    const cookieFallback = !record ? getReceiptFromRequest(req, bookingRef) : null;
+    if (!record && cookieFallback) {
+      record = cookieFallback;
+    }
     if (!record) {
       return NextResponse.json({ error: "Booking not found." }, { status: 404 });
     }
@@ -49,34 +59,51 @@ export async function POST(req: NextRequest) {
       if (outcome === "SUCCESS") {
         const receiptId = generatePaymentReceiptId(payment.currency);
         const now = new Date().toISOString();
-        db.prepare(
-          `UPDATE payments
-           SET status = 'VERIFIED_DEMO',
-               provider_payment_id = ?,
-               verified_at = ?,
-               raw_meta_json = ?
-           WHERE id = ?`
-        ).run(
-          receiptId,
-          now,
-          JSON.stringify({ demoOutcome: "SUCCESS", realCharge: false, verifiedAt: now }),
-          payment.id
-        );
-        db.prepare(
-          `UPDATE bookings
-           SET booking_status = 'CONFIRMED',
-               payment_status = 'VERIFIED_DEMO',
-               updated_at = datetime('now')
-           WHERE id = ?`
-        ).run(record.booking.id);
+        if (!cookieFallback) {
+          db.prepare(
+            `UPDATE payments
+             SET status = 'VERIFIED_DEMO',
+                 provider_payment_id = ?,
+                 verified_at = ?,
+                 raw_meta_json = ?
+             WHERE id = ?`
+          ).run(
+            receiptId,
+            now,
+            JSON.stringify({ demoOutcome: "SUCCESS", realCharge: false, verifiedAt: now }),
+            payment.id
+          );
+          db.prepare(
+            `UPDATE bookings
+             SET booking_status = 'CONFIRMED',
+                 payment_status = 'VERIFIED_DEMO',
+                 updated_at = datetime('now')
+             WHERE id = ?`
+          ).run(record.booking.id);
+        }
 
-        const updated = getBookingByRef(bookingRef);
+        const updated = cookieFallback
+          ? {
+              booking: {
+                ...record.booking,
+                booking_status: "CONFIRMED" as const,
+                payment_status: "VERIFIED_DEMO" as const,
+                updated_at: now,
+              },
+              payments: record.payments.map((p) =>
+                p.provider_order_id === orderId
+                  ? { ...p, status: "VERIFIED_DEMO" as const, provider_payment_id: receiptId, verified_at: now }
+                  : p
+              ),
+            }
+          : getBookingByRef(bookingRef);
+
         let emailResult = null;
         if (updated) {
           emailResult = await dispatchBookingConfirmationEmail(updated.booking);
         }
 
-        return NextResponse.json({
+        const res = NextResponse.json({
           status: "VERIFIED_DEMO",
           demoPaymentMode: true,
           bookingRef,
@@ -85,38 +112,100 @@ export async function POST(req: NextRequest) {
           message:
             "DEMO PAYMENT RECORDED — no real payment occurred. Booking confirmed for demo preview.",
         });
+        if (updated) {
+          res.cookies.set(
+            DEMO_RECEIPT_COOKIE_NAME,
+            encodeReceiptSnapshot(updated.booking, updated.payments),
+            {
+              httpOnly: true,
+              sameSite: "lax",
+              secure: shouldUseSecureCookie(req),
+              path: "/",
+              maxAge: 60 * 60 * 24,
+            }
+          );
+        }
+        return res;
       }
 
       if (outcome === "CANCELLED") {
-        db.prepare(
-          "UPDATE payments SET status = 'CANCELLED', raw_meta_json = ? WHERE id = ?"
-        ).run(JSON.stringify({ demoOutcome: "CANCELLED", realCharge: false }), payment.id);
-        db.prepare(
-          "UPDATE bookings SET payment_status = 'PENDING', updated_at = datetime('now') WHERE id = ?"
-        ).run(record.booking.id);
+        if (!cookieFallback) {
+          db.prepare(
+            "UPDATE payments SET status = 'CANCELLED', raw_meta_json = ? WHERE id = ?"
+          ).run(JSON.stringify({ demoOutcome: "CANCELLED", realCharge: false }), payment.id);
+          db.prepare(
+            "UPDATE bookings SET payment_status = 'PENDING', updated_at = datetime('now') WHERE id = ?"
+          ).run(record.booking.id);
+        }
+        const updated = cookieFallback
+          ? {
+              booking: { ...record.booking, payment_status: "PENDING" as const },
+              payments: record.payments.map((p) =>
+                p.provider_order_id === orderId ? { ...p, status: "CANCELLED" as const } : p
+              ),
+            }
+          : getBookingByRef(bookingRef);
 
-        return NextResponse.json({
+        const res = NextResponse.json({
           status: "CANCELLED",
           demoPaymentMode: true,
           bookingRef,
           message: "Demo payment step was left pending. You may complete it anytime.",
         });
+        if (updated) {
+          res.cookies.set(
+            DEMO_RECEIPT_COOKIE_NAME,
+            encodeReceiptSnapshot(updated.booking, updated.payments),
+            {
+              httpOnly: true,
+              sameSite: "lax",
+              secure: shouldUseSecureCookie(req),
+              path: "/",
+              maxAge: 60 * 60 * 24,
+            }
+          );
+        }
+        return res;
       }
 
       // FAILED outcome
-      db.prepare(
-        "UPDATE payments SET status = 'FAILED', raw_meta_json = ? WHERE id = ?"
-      ).run(JSON.stringify({ demoOutcome: "FAILED", realCharge: false }), payment.id);
-      db.prepare(
-        "UPDATE bookings SET payment_status = 'FAILED', updated_at = datetime('now') WHERE id = ?"
-      ).run(record.booking.id);
+      if (!cookieFallback) {
+        db.prepare(
+          "UPDATE payments SET status = 'FAILED', raw_meta_json = ? WHERE id = ?"
+        ).run(JSON.stringify({ demoOutcome: "FAILED", realCharge: false }), payment.id);
+        db.prepare(
+          "UPDATE bookings SET payment_status = 'FAILED', updated_at = datetime('now') WHERE id = ?"
+        ).run(record.booking.id);
+      }
+      const updated = cookieFallback
+        ? {
+            booking: { ...record.booking, payment_status: "FAILED" as const },
+            payments: record.payments.map((p) =>
+              p.provider_order_id === orderId ? { ...p, status: "FAILED" as const } : p
+            ),
+          }
+        : getBookingByRef(bookingRef);
 
-      return NextResponse.json({
+      const res = NextResponse.json({
         status: "FAILED",
         demoPaymentMode: true,
         bookingRef,
         message: "Simulated demo payment failure recorded. No charge occurred. You can retry safely.",
       });
+      if (updated) {
+        res.cookies.set(
+          DEMO_RECEIPT_COOKIE_NAME,
+          encodeReceiptSnapshot(updated.booking, updated.payments),
+          {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: shouldUseSecureCookie(req),
+            path: "/",
+            maxAge: 60 * 60 * 24,
+          }
+        );
+      }
+      return res;
     }
 
     // Live gateway verification path (requires secret key configured on server)

@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getBookingByRef } from "@/lib/db";
+import { getReceiptFromRequest } from "@/lib/demo-receipt-cookie";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ ref: string }> }
 ) {
   try {
@@ -12,7 +13,7 @@ export async function GET(
     if (!/^ST-\d{4}-[A-Z0-9]{4,10}$/i.test(ref)) {
       return NextResponse.json({ error: "Invalid booking reference format." }, { status: 400 });
     }
-    const result = getBookingByRef(ref);
+    const result = getBookingByRef(ref) || getReceiptFromRequest(req, ref);
     if (!result) {
       return NextResponse.json({ error: "Booking reference not found." }, { status: 404 });
     }

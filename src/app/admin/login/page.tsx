@@ -2,12 +2,10 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Lock, ShieldCheck } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -28,8 +26,9 @@ export default function AdminLoginPage() {
         setError(data.error || "Invalid credentials.");
         return;
       }
-      router.push("/admin");
-      router.refresh();
+      // Use a full navigation so the browser always sends the newly set httpOnly cookie
+      // and bypasses any cached redirect from the unauthenticated /admin route.
+      window.location.assign("/admin");
     } catch {
       setError("Network error while signing in.");
     } finally {
