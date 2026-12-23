@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { SEED_DESTINATIONS, SEED_PACKAGES } from "./seed-data";
@@ -19,7 +20,12 @@ import type {
   TravelPackage,
 } from "./types";
 
-const DB_DIR = path.join(process.cwd(), "data");
+// On Vercel serverless functions, process.cwd() (/var/task) is read-only.
+// Fall back to os.tmpdir() (/tmp) for demo deployments unless SQLITE_DB_PATH is set.
+// Note: /tmp is ephemeral; migrate to PostgreSQL (supabase/schema.sql) for persistent production data.
+const DB_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "sample-travel")
+  : path.join(process.cwd(), "data");
 const DB_PATH = process.env.SQLITE_DB_PATH
   ? path.resolve(process.env.SQLITE_DB_PATH)
   : path.join(DB_DIR, "sample-travel.db");
